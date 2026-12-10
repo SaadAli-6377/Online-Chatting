@@ -1,0 +1,36 @@
+pulsechat/
+├── app/
+│   ├── __init__.py           # App factory, extensions, security headers
+│   ├── config.py             # Environment & database configuration
+│   ├── extensions.py         # SQLAlchemy, SocketIO, CSRFProtect instances
+│   ├── models.py             # User, Conversation, Member, Message models
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── auth_service.py   # Registration, login, avatar upload validation
+│   │   └── chat_service.py   # Conversations, group logic, read receipts
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── auth_routes.py    # Login, register, logout, profile endpoints
+│   │   └── chat_routes.py    # Dashboard & REST APIs for history/users/groups
+│   ├── sockets/
+│   │   ├── __init__.py
+│   │   └── events.py         # Real-time messaging, typing, presence, receipts
+│   ├── static/
+│   │   ├── css/
+│   │   │   └── style.css     # Modern dark UI (WhatsApp/Telegram hybrid)
+│   │   ├── js/
+│   │   │   └── chat.js       # Socket.IO client, state management, DOM updates
+│   │   └── uploads/          # Profile avatars (auto-created)
+│   └── templates/
+│       ├── base.html
+│       ├── auth.html         # Split-screen Login / Register UI
+│       └── index.html        # Main messaging workspace
+├── run.py                    # Entry point
+├── requirements.txt
+└── README.md
+
+
+
+pip install -r requirements.txt
+
+python run.py

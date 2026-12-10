@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}PulseChat{% endblock %}
+
+{% block content %}
+<div class="app-shell" id="app-shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <!-- User Profile Header -->
+    <header class="sidebar-header">
+      <div class="user-profile-trigger" id="open-profile-modal" title="Edit Profile">
+        <div class="avatar-wrap">
+          <div class="avatar" id="my-avatar">
+            {% if current_user.avatar_url %}
+              <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" />
+            {% else %}
+              {{ current_user.username[0]|upper }}
+            {% endif %}
+          </div>
+          <span class="status-dot online"></span>
+        </div>
+        <div class="user-meta">
+          <span class="user-name" id="my-username">{{ current_user.username }}</span>
+          <span class="user-bio" id="my-bio">{{ current_user.bio }}</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="open-group-modal" title="New Group Chat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </button>
+        <button class="icon-btn danger" id="logout-btn" title="Sign Out">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div class="search-box-wrap">
+      <div class="search-input-container">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="global-search" placeholder="Search chats or find users..." autocomplete="off" />
+        <button id="clear-search" class="hidden" title="Clear">&times;</button>
+      </div>
+    </div>
+
+    <!-- User Directory Results (visible when searching) -->
+    <div id="user-search-section" class="sidebar-section hidden">
+      <div class="section-label">Start New Chat</div>
+      <div id="user-search-list" class="conversation-list"></div>
+    </div>
+
+    <!-- Active Conversations List -->
+    <div class="sidebar-section flex-grow">
+      <div class="section-label" id="conv-section-label">Messages</div>
+      <div id="conversation-list" class="conversation-list"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN CHAT AREA -->
+  <main class="chat-pane" id="chat-pane">
+    <!-- Empty State -->
+    <div class="empty-chat-state" id="empty-state">
+      <div class="empty-illustration">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+      </div>
+      <h2>Select a conversation</h2>
+      <p>Search for a registered user on the left or create a new group to begin messaging in real time.</p>
+    </div>
+
+    <!-- Active Chat View -->
+    <div class="active-chat hidden" id="active-chat">
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button class="icon-btn mobile-back" id="mobile-back-btn" title="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+          </button>
+          <div class="avatar-wrap">
+            <div class="avatar" id="chat-header-avatar">A</div>
+            <span class="status-dot" id="chat-header-dot"></span>
+          </div>
+          <div class="chat-header-info">
+            <h3 id="chat-header-title">Conversation</h3>
+            <span class="chat-header-sub" id="chat-header-sub">Offline</span>
+          </div>
+        </div>
+
+        <div class="chat-header-actions">
+          <button class="icon-btn hidden" id="open-group-info-btn" title="Group Info & Members">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Message Stream -->
+      <div class="messages-container" id="messages-container"></div>
+
+      <!-- Typing Indicator Pill -->
+      <div class="typing-bar hidden" id="typing-bar">
+        <span class="typing-dots"><span></span><span></span><span></span></span>
+        <span id="typing-text">Someone is typing...</span>
+      </div>
+
+      <!-- Composer -->
+      <form class="message-composer" id="message-form">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="Write a message..."
+          autocomplete="off"
+          maxlength="4000"
+        />
+        <button type="submit" class="send-btn" id="send-btn" title="Send Message">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL 1: User Profile -->
+<div class="modal-backdrop hidden" id="profile-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Profile Settings</h3>
+      <button class="icon-btn close-modal" data-target="profile-modal">&times;</button>
+    </div>
+    <form id="profile-form" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Profile Picture (PNG/JPG/WEBP, max 2MB)</label>
+        <input type="file" name="avatar" accept="image/*" />
+      </div>
+      <div class="form-group">
+        <label>Status / Bio</label>
+        <input type="text" name="bio" id="profile-bio-input" value="{{ current_user.bio }}" maxlength="140" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary close-modal" data-target="profile-modal">Cancel</button>
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 2: Create Group -->
+<div class="modal-backdrop hidden" id="group-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Create Group Chat</h3>
+      <button class="icon-btn close-modal" data-target="group-modal">&times;</button>
+    </div>
+    <form id="create-group-form">
+      <div class="form-group">
+        <label>Group Name</label>
+        <input type="text" id="group-name-input" placeholder="e.g., CS401 Final Project" required maxlength="80" />
+      </div>
+      <div class="form-group">
+        <label>Description (optional)</label>
+        <input type="text" id="group-desc-input" placeholder="Project coordination and code reviews" maxlength="250" />
+      </div>
+      <div class="form-group">
+        <label>Select Members</label>
+        <div id="group-member-picker" class="member-picker-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary close-modal" data-target="group-modal">Cancel</button>
+        <button type="submit" class="btn-primary">Create Group</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 3: Group Info & Member Management -->
+<div class="modal-backdrop hidden" id="group-info-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="info-group-title">Group Information</h3>
+      <button class="icon-btn close-modal" data-target="group-info-modal">&times;</button>
+    </div>
+    <p id="info-group-desc" class="muted-text"></p>
+
+    <div id="add-member-section" class="add-member-box hidden">
+      <label>Add Member by Username</label>
+      <div class="inline-row">
+        <select id="add-member-select"></select>
+        <button type="button" class="btn-primary" id="confirm-add-member">Add</button>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top: 14px;">Members</div>
+    <div id="info-members-list" class="member-picker-list"></div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn-danger" id="leave-group-btn">Leave Group</button>
+      <button type="button" class="btn-secondary close-modal" data-target="group-info-modal">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.CURRENT_USER = {{ current_user | tojson }};
+</script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}
